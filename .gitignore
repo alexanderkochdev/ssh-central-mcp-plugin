@@ -1,0 +1,56 @@
+# --- Node / pnpm ---
+node_modules/
+.pnpm-store/
+.pnpm-workspace-state.json
+
+# --- Build output ---
+dist/
+out/
+build/
+coverage/
+*.tsbuildinfo
+*.zip
+
+# --- Plugin runtime data (NEVER commit local data or secrets!) ---
+*.kdbx
+*.kdbx.bak
+**.local/
+
+# --- Environment & secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+id_rsa
+id_ed25519
+
+# --- Logs ---
+*.log
+logs/
+npm-debug.log*
+pnpm-debug.log*
+
+# --- IDE ---
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+*.swp
+*.swo
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# --- AI tooling local state ---
+.ds/
+.project-map.json

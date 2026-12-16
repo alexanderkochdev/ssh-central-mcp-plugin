@@ -1,0 +1,121 @@
+name: build
+
+on:
+  push:
+    branches: [develop, main]
+    tags: ['v*']
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+env:
+  CI: true
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # pnpm-Version kommt aus package.json ("packageManager") - keine explizite Version angeben.
+      - name: Enable pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/pnpm/store
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        id: typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        id: lint
+        run: pnpm lint
+
+      - name: Test (inkl. Coverage)
+        id: test
+        run: pnpm test:coverage
+
+      - name: Build + Pack
+        id: build-pack
+        run: pnpm build-pack
+
+      - name: Upload plugin ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: ssh-central-mcp-plugin-${{ matrix.os }}
+          path: '*.zip'
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Failure summary
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo "## Check fehlgeschlagen (${{ matrix.os }})"
+            echo ""
+            echo "| Schritt | Ergebnis |"
+            echo "| --- | --- |"
+            echo "| Typecheck | ${{ steps.typecheck.outcome || 'skipped' }} |"
+            echo "| Lint | ${{ steps.lint.outcome || 'skipped' }} |"
+            echo "| Test + Coverage | ${{ steps.test.outcome || 'skipped' }} |"
+            echo "| Build + Pack | ${{ steps.build-pack.outcome || 'skipped' }} |"
+            echo ""
+            echo "Lokal reproduzieren:"
+            echo '```bash'
+            echo 'pnpm install --frozen-lockfile'
+            echo 'pnpm verify'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Enable pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build + Pack
+        run: pnpm build-pack
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: '*.zip'
+          name: ${{ github.ref_name }}
+          generate_release_notes: true

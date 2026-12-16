@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MCP</title>
+    <link rel="stylesheet" href="./index.css" />
+  </head>
+  <body>
+    <header class="page-header">
+      <div id="server-summary" class="server-summary" role="status"></div>
+      <label class="language-choice">
+        <span data-text="language"></span>
+        <select id="language">
+          <option value="de">Deutsch</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+    </header>
+    <nav id="navigation" class="navigation" role="tablist"></nav>
+    <p id="message" class="message" role="alert" hidden></p>
+    <main id="content" class="content" role="tabpanel" tabindex="-1"></main>
+    <script src="./translations.js"></script>
+    <script src="./elements.js"></script>
+    <script src="./accessViews.js"></script>
+    <script src="./ruleViews.js"></script>
+    <script src="./index.js"></script>
+  </body>
+</html>

@@ -1,0 +1,92 @@
+{
+  "name": "ssh-central-mcp-plugin",
+  "version": "0.1.0",
+  "description": "MCP-Plugin fuer SSH Central: lokale MCP-Clients sicher mit gepflegten Hosts verbinden, ohne Secrets preiszugeben.",
+  "author": {
+    "name": "Alexander Koch",
+    "url": "https://www.alexanderkoch.dev/"
+  },
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "keywords": [
+    "ssh-central",
+    "mcp",
+    "model-context-protocol",
+    "ssh",
+    "sftp",
+    "ftp",
+    "plugin"
+  ],
+  "homepage": "https://www.alexanderkoch.dev/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/alexanderkochdev/ssh-central-mcp-plugin"
+  },
+  "bugs": {
+    "url": "https://github.com/alexanderkochdev/ssh-central-mcp-plugin/issues"
+  },
+  "packageManager": "pnpm@11.17.0",
+  "engines": {
+    "node": ">=24",
+    "pnpm": ">=11"
+  },
+  "main": "dist/index.cjs",
+  "files": [
+    "dist",
+    "ui",
+    "assets",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "ssh-central-plugin build && node scripts/buildBridge.mjs",
+    "pack": "ssh-central-plugin pack",
+    "build-pack": "pnpm run build && ssh-central-plugin pack",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "verify": "pnpm typecheck && pnpm lint && pnpm test:coverage && pnpm build-pack",
+    "format": "pnpm exec prettier --write .",
+    "format:check": "pnpm exec prettier --check ."
+  },
+  "sshCentral": {
+    "enabled": true,
+    "tabs": [
+      {
+        "id": "mcp",
+        "label": "MCP"
+      }
+    ],
+    "ui": {
+      "entry": "ui/index.html"
+    },
+    "permissions": {
+      "hosts": true,
+      "exec": true,
+      "terminal": false,
+      "sftp": true,
+      "windows": false,
+      "settings": false
+    }
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@ssh-central/plugin-sdk": "^2.0.0",
+    "@types/node": "^24.0.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "esbuild": "^0.25.12",
+    "eslint": "^10.8.1",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.11.0",
+    "prettier": "^3.9.6",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.67.0",
+    "vitest": "^5.1.2"
+  }
+}
