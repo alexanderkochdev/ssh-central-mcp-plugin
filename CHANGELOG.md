@@ -4,6 +4,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung:
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-23
+
+Erstes oeffentliches Release.
+
+### Added
+
+- Installation per GitHub-Link und Updates direkt in SSH Central (neuer als 1.6.0).
+
 ### Removed
 
 - Rechtesystem (Host-Modi, Tool-Gruppen, Kommando-/Pfadregeln, Approvals, Grants) und

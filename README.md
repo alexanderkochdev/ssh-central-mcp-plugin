@@ -4,7 +4,7 @@ MCP-Server-Plugin fuer [SSH Central](https://github.com/alexanderkochdev/ssh-cen
 Lokale MCP-Clients (Claude, Codex, u. a.) erhalten Token-geschuetzten Zugriff auf die in
 SSH Central gepflegten Hosts, ohne dass Secrets den Client erreichen.
 
-- **Status**: MVP v0.1.0
+- **Status**: MVP v0.1.1
 - **Lizenz**: GPL-3.0-only
 - **Stack**: TypeScript (strict), `@ssh-central/plugin-sdk` 2.0.0, `@modelcontextprotocol/sdk`
 - **Plattformen**: Windows 10/11, Linux
@@ -23,16 +23,29 @@ SSH Central gepflegten Hosts, ohne dass Secrets den Client erreichen.
   darf alle Tools und Hosts nutzen. Token-Pflicht, Vault-Lock, Secret-Redaktion und Audit
   bleiben aktiv. Details: [`docs/security.md`](docs/security.md).
 
-## Build und Installation
+## Installation
 
-```bash
-pnpm install
-pnpm build-pack    # dist/index.cjs + dist/bridge.cjs + ZIP
-```
+Voraussetzung: SSH Central neuer als 1.6.0 (derzeit im Update-Kanal **Develop**).
 
-In SSH Central: **Plugins -> ZIP installieren** -> `ssh-central-mcp-plugin-0.1.0.zip`.
-Plugin freigeben/aktivieren (Permissions: `hosts`, `exec`, `sftp`), Tab **MCP** oeffnen.
-Nach Updates SSH Central neu starten.
+1. In SSH Central **Plugins** oeffnen.
+2. Diesen Link einfuegen und auf **Installieren** klicken:
+
+   ```text
+   https://github.com/alexanderkochdev/ssh-central-mcp-plugin
+   ```
+
+3. Vorschau pruefen, **Installieren und aktivieren** waehlen und den Tab **MCP** oeffnen.
+
+Die Berechtigungen `hosts`, `exec` und `sftp` fragt SSH Central beim ersten Zugriff ab.
+
+**Updates** meldet SSH Central beim Start; **Aktualisieren** genuegt. Ein Neustart ist nicht
+noetig, Tokens und Einstellungen bleiben erhalten. MCP-Clients verlieren dabei kurz die Verbindung.
+
+**SSH Central 1.6.0**: ZIP aus dem
+[neuesten Release](https://github.com/alexanderkochdev/ssh-central-mcp-plugin/releases/latest)
+laden, ueber **Plugins -> ZIP installieren** einspielen und das Plugin freigeben. Beim
+Ueberschreiben einer vorhandenen Installation setzt diese Version die Server-Einstellungen
+(z. B. Port) zurueck, und SSH Central muss neu gestartet werden.
 
 ## Nutzung
 
@@ -49,10 +62,11 @@ Token-Auth, Vault-Lock und Limits sind immer aktiv. Siehe [`docs/security.md`](d
 ## Entwicklung
 
 ```bash
+pnpm install
 pnpm typecheck
 pnpm lint
 pnpm test
-pnpm build-pack
+pnpm build-pack    # dist/index.cjs + dist/bridge.cjs + ZIP
 ```
 
 Konventionen und Architektur: [`AGENTS.md`](AGENTS.md), [`ARCHITECTURE.md`](ARCHITECTURE.md).
