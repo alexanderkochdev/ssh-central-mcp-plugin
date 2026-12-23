@@ -1,6 +1,6 @@
 {
   "name": "ssh-central-mcp-plugin",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MCP-Plugin fuer SSH Central: lokale MCP-Clients sicher mit gepflegten Hosts verbinden, ohne Secrets preiszugeben.",
   "author": {
     "name": "Alexander Koch",
