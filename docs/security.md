@@ -9,6 +9,9 @@
   sind aktiv.
 - **Vault-Lock**: Bei gesperrtem Vault werden Host-Operationen abgelehnt
   (`VAULT_LOCKED`), laufende Aufrufe abgebrochen und Secret-Caches geleert.
+- **Sessions**: Jeder Client hat je Host eine eigene Shell, ohne Verlaufsdatei auf dem Host. Vault-Lock, Widerruf des
+  Tokens und Inaktivitaet beenden sie. Ein Session-Fenster zeigt die Ausgabe ungeschwaerzt, aber nur lokal;
+  was der Nutzer dort eintippt, erreicht den MCP-Client nur, wenn ein Kommando es ausgibt.
 - **Token**: `scmcp_` + 32 Zufallsbytes, gespeichert in `api.secrets`; Rotation/Widerruf
   wirken sofort. Aktuell hat jedes gueltige Token Vollzugriff auf alle Tools und Hosts
   (das Rechtesystem wird neu aufgebaut).

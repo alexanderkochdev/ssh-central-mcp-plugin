@@ -40,6 +40,7 @@ export class PluginRuntime {
   startupProblem: StartupProblem | undefined;
 
   private readonly secrets = new SecretRegistry();
+  private readonly gateway: HostGateway;
   private readonly transfers: TransferTracker;
   private readonly requestEvents = new RateLimiter(60_000);
   private serverTask: Promise<void> = Promise.resolve();
@@ -56,13 +57,14 @@ export class PluginRuntime {
     this.vault = new VaultMonitor((reason) => this.handleLock(reason));
     this.capabilities = detectCapabilities(api);
     this.transfers = new TransferTracker(api.sftp);
-    const gateway = new HostGateway({
+    this.gateway = new HostGateway({
       api,
       capabilities: this.capabilities,
       vault: this.vault,
       redactor: this.redactor,
       transfers: this.transfers,
-      limits: () => this.settings.current.limits,
+      settings: () => this.settings.current,
+      logWarning: (message) => this.logWarning(message),
     });
     const router = new ToolRouter({
       settings: this.settings,
@@ -70,7 +72,7 @@ export class PluginRuntime {
       vault: this.vault,
       audit: this.audit,
       redactor: this.redactor,
-      gateway,
+      gateway: this.gateway,
       capabilities: this.capabilities,
       listHosts: () => this.listHosts(),
       logError: (message) => this.logError(message),
@@ -95,6 +97,7 @@ export class PluginRuntime {
     this.api.events.on((channel, payload) => {
       if (this.isDisposed) return;
       if (channel === 'vault:event') this.vault.handleEvent(payload);
+      if (channel === 'ssh:event') this.gateway.sessions?.handleEvent(payload);
       if (channel === 'sftp:event') this.transfers.handleEvent(payload);
     });
     this.api.tabs.register({ id: TAB_ID, label: 'MCP' }, async (_tabId, context) => {
@@ -149,11 +152,17 @@ export class PluginRuntime {
     const before = this.settings.current;
     const after = await this.settings.update(update);
     this.recordSecurityEvent('settings_changed', 'info');
+    this.gateway.sessions?.refreshIdleTimers();
     if (hasServerChange(before, after)) await this.applyServerSettings();
   }
 
   async listHosts(): Promise<Host[]> {
     return listHosts(this.api);
+  }
+
+  async revokeClient(id: string): Promise<void> {
+    await this.clients.revoke(id);
+    this.gateway.sessions?.revokeClient(id);
   }
 
   recordSecurityEvent(action: string, status: AuditStatus, code?: string): void {
@@ -189,6 +198,7 @@ export class PluginRuntime {
   }
 
   private handleLock(reason: string): void {
+    this.gateway.sessions?.closeAll();
     this.secrets.clearHosts();
     this.recordSecurityEvent(reason === 'autoLocked' ? 'vault_auto_locked' : 'vault_locked', 'info');
   }

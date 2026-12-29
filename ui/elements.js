@@ -53,7 +53,9 @@
     const node = element(
       'select',
       properties,
-      options.map(([optionValue, label]) => element('option', { value: optionValue, textContent: label })),
+      options.map(([optionValue, label, disabled = false]) =>
+        element('option', { value: optionValue, textContent: label, disabled }),
+      ),
     );
     node.value = value;
     return node;

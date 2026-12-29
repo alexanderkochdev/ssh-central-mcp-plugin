@@ -10,6 +10,13 @@ export const settingsSchema = z.strictObject({
   bindAddress: z.enum(['127.0.0.1', '::1']),
   port: z.number().int().min(1024).max(65535),
   language: z.enum(['de', 'en']),
+  session: z.strictObject({
+    mode: z.enum(['hidden', 'window']),
+    /** Holt ein neu geoeffnetes Session-Fenster in den Vordergrund. */
+    shouldFocusWindow: z.boolean(),
+    /** 0 = Session nie wegen Inaktivitaet beenden. */
+    idleMinutes: z.union([z.literal(0), z.literal(5), z.literal(15), z.literal(60)]),
+  }),
   limits: z.strictObject({
     maxOutputBytes: z.number().int().min(1024).max(MEBIBYTE),
     maxFileBytes: z
@@ -33,6 +40,7 @@ export const DEFAULT_SETTINGS: Settings = {
   bindAddress: '127.0.0.1',
   port: 3845,
   language: 'de',
+  session: { mode: 'hidden', shouldFocusWindow: false, idleMinutes: 15 },
   limits: {
     maxOutputBytes: 256 * 1024,
     maxFileBytes: MEBIBYTE,
@@ -50,12 +58,13 @@ export type SettingsUpdate = z.infer<typeof settingsUpdateSchema>;
 
 /**
  * Uebernimmt Server-/Limit-Einstellungen aus dem frueheren Policy-Schema (Version 1), damit
- * nach dem Entfernen des Rechtesystems Port und Limits nicht unerwartet zurueckfallen.
+ * nach dem Entfernen des Rechtesystems Port und Limits nicht unerwartet zurueckfallen. Staende von vor den
+ * Session-Einstellungen bekommen deren Standardwerte.
  */
-export function migrateLegacySettings(value: unknown): unknown {
+export function migrateStoredSettings(value: unknown): unknown {
   if (typeof value !== 'object' || value === null) return value;
   const legacy = value as Record<string, unknown>;
-  if (legacy['version'] !== 1) return value;
+  if (legacy['version'] !== 1) return { session: DEFAULT_SETTINGS.session, ...legacy };
   const legacyLimits = legacy['limits'];
   const limits: Record<string, unknown> =
     typeof legacyLimits === 'object' && legacyLimits !== null ? { ...legacyLimits } : {};
@@ -66,6 +75,7 @@ export function migrateLegacySettings(value: unknown): unknown {
     bindAddress: legacy['bindAddress'],
     port: legacy['port'],
     language: legacy['language'],
+    session: DEFAULT_SETTINGS.session,
     limits,
   };
 }

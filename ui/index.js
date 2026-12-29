@@ -1,7 +1,7 @@
 (() => {
   const panel = window.mcpPanel;
   const { element, translate } = panel;
-  const VIEW_NAMES = ['clients', 'server', 'audit'];
+  const VIEW_NAMES = ['clients', 'server', 'settings', 'audit'];
   const REFRESH_INTERVAL_MS = 3000;
 
   let state;

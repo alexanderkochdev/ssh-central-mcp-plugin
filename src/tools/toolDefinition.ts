@@ -2,7 +2,7 @@ import type { Host } from '@ssh-central/plugin-sdk';
 import type { z } from 'zod';
 import type { Settings } from '../config/settings';
 import type { HostCapabilities } from '../hostApi';
-import type { HostGateway } from '../hosts/hostGateway';
+import type { ClientGateway } from '../hosts/hostGateway';
 import type { ClientIdentity } from '../security/clientRegistry';
 import type { Redactor } from '../security/redactor';
 import type { VaultState } from '../vault/vaultMonitor';
@@ -19,7 +19,7 @@ export interface PreparedCall {
 export interface ToolContext {
   client: ClientIdentity;
   settings: Readonly<Settings>;
-  gateway: HostGateway;
+  gateway: ClientGateway;
   redactor: Redactor;
   capabilities: HostCapabilities;
   vaultState: VaultState;

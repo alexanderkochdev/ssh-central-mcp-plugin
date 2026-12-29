@@ -27,12 +27,12 @@ src/
   config/                      Settings (VERSION 2) + Migration von v1
   mcp/                         HTTP-Server, Session, Request-Guards, Cancellation
   tools/                       Tool-Definitionen, Router, Validierung
-  hosts/                       HostGateway (api.ssh.exec, api.sftp), Shell, Timeouts
+  hosts/                       HostGateway, dauerhafte Sessions, Shell-Protokoll, Timeouts
   security/                    Tokens, Redaktion, Pfad-Normalisierung, Audit, Limiter
   vault/                       Vault-Zustand + Lock-Signal
   ui/                          IPC-Handler, Client-Snippets
   bridge/                      stdio-Bridge (dist/bridge.cjs)
-ui/                            Statische Plugin-UI (DE/EN): Clients, Server, Audit
+ui/                            Statische Plugin-UI (DE/EN): Clients, Server, Einstellungen, Audit
 tests/                         Vitest (Unit + Integration, Fake-SSH-Central)
 docs/security.md               Kurzes Security-Overview
 ```
@@ -64,13 +64,17 @@ pnpm verify        # Typecheck, Lint, Coverage, Build + Pack
 - **Tool-Router** (`src/tools/toolRouter.ts`): `listTools` liefert immer alle Tools. Pro
   Aufruf: Tool vorhanden -> Schema -> Vault -> Host -> Ausfuehrung; Token-Widerruf und
   Vault-Zustand werden vor der Ausfuehrung erneut geprueft. Unbekannte Tools: `TOOL_DISABLED`.
-- **SSH-Exec** (`src/hosts/hostGateway.ts`, `src/hosts/shell.ts`): `api.ssh.exec` liefert
-  kombinierte Ausgabe; `workingDirectory` wird als `cd -- '<dir>' &&` vorangestellt,
+- **Sessions** (`src/hosts/hostSessions.ts`, `src/hosts/sessionShell.ts`): je Client + Host eine Shell ueber
+  `api.ssh.openSession`/`run`. Sie haelt auch die Verbindung fuer Dateioperationen (`HostSessions.use`). Nach Abbruch oder
+  unklarem Zustand wird die Session geschlossen; ein Kommando wird nur wiederholt, wenn SSH Central es nie gestartet hat.
+  Terminal-Steuerzeichen muessen VOR der Redaktion raus. Ohne Fenster ist stdin `/dev/null`.
+- **SSH-Exec** (`src/hosts/hostGateway.ts`, `src/hosts/shell.ts`): `api.ssh.exec` bleibt fuer `stdin` und Hosts ohne
+  nutzbare Shell; `workingDirectory` gilt nur fuer das eine Kommando,
   Ausgabe auf `maxOutputBytes` gekuerzt (UTF-8-sicher). `files_remove` immer nicht rekursiv.
 - **Redaktion**: `HostGateway` verlangt `assertHostObserved(hostId)`; `files_write` lehnt
   `[REDACTED]` ab. Secret-Werte werden passiv ueber `resolveConnectionConfig` beobachtet.
-- **Settings**: v2 enthaelt nur Server, Sprache, Limits; v1 wird migriert. Client-Profile:
+- **Settings**: v2 enthaelt Server, Sprache, Session, Limits; v1 und v2 ohne `session` werden ergaenzt. Client-Profile:
   `id`, `name`, `createdAt`, `token` (altes `maximumMode` wird verworfen).
-- **UI**: Clients, Server, Audit-Log (Token nur ueber Kopieraktion, auditiert).
+- **UI**: Clients, Server, Einstellungen, Audit-Log (Token nur ueber Kopieraktion, auditiert).
 - **Vault**: Zustand startet `unknown`; `unlocked` wird beim Oeffnen des MCP-Tabs oder bei
   Verbindungsaufloesung bestaetigt.

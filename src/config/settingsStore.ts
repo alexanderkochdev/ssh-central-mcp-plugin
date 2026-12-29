@@ -2,7 +2,7 @@ import { PluginError } from '../errors';
 import {
   DEFAULT_SETTINGS,
   describeIssues,
-  migrateLegacySettings,
+  migrateStoredSettings,
   settingsSchema,
   settingsUpdateSchema,
   type Settings,
@@ -33,7 +33,7 @@ export class SettingsStore {
     const stored = await this.storage.get(STORAGE_KEY);
     if (stored === undefined) return;
     const raw = parseJson(stored);
-    const parsed = settingsSchema.safeParse(migrateLegacySettings(raw));
+    const parsed = settingsSchema.safeParse(migrateStoredSettings(raw));
     if (parsed.success) {
       this.settings = parsed.data;
     } else {

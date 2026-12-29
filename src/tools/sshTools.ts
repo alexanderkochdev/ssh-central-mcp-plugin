@@ -17,15 +17,27 @@ const sshExec = registerHostTool({
   name: 'ssh_exec',
   title: 'Run SSH command',
   description:
-    'Runs one non-interactive command on a host and returns exit code plus combined stdout/stderr. ' +
+    'Runs a command on a host and returns exit code plus combined stdout/stderr. Commands of one client share a ' +
+    'persistent shell per host and run one after another: cd, variables and functions stay in effect. ' +
+    'session.directory is where the next command runs; check it before relative paths. session.state "new" means ' +
+    'earlier shell state is gone. exit and set -e end the session, so wrap them in ( ). ' +
     'Detected credentials are replaced by [REDACTED].',
   inputSchema: z.strictObject({
     hostId: hostIdSchema,
     command: commandSchema,
-    workingDirectory: z.string().min(1).max(4096).optional().describe('Absolute remote directory.'),
+    workingDirectory: z
+      .string()
+      .min(1)
+      .max(4096)
+      .optional()
+      .describe('Absolute remote directory for this command only; the session keeps its directory.'),
     timeoutMs: z.number().int().min(1000).max(600_000).optional().describe('Capped by the configured limit.'),
     maxOutputBytes: z.number().int().min(1).optional().describe('Capped by the configured limit.'),
-    stdin: z.string().max(MAXIMUM_STDIN_LENGTH).optional().describe('Optional input written to the command stream.'),
+    stdin: z
+      .string()
+      .max(MAXIMUM_STDIN_LENGTH)
+      .optional()
+      .describe('Optional input. The command then runs outside the shell, in its directory but without its variables.'),
   }),
   isReadOnly: false,
   isDestructive: true,
@@ -50,6 +62,7 @@ const sshExec = registerHostTool({
           success: result.success,
           output,
           truncated: result.isTruncated,
+          session: result.session,
           durationMs: Math.round(performance.now() - startedAt),
         };
       },
@@ -57,4 +70,19 @@ const sshExec = registerHostTool({
   },
 });
 
-export const sshTools: readonly RegisteredTool[] = [sshExec];
+const sshSessionEnd = registerHostTool({
+  name: 'ssh_session_end',
+  title: 'End SSH session',
+  description:
+    'Ends the persistent shell of this client on a host, including a running command. ' +
+    'The next ssh_exec starts a new one with a clean state.',
+  inputSchema: z.strictObject({ hostId: hostIdSchema }),
+  isReadOnly: false,
+  isDestructive: true,
+  prepare: (input, { gateway }) => ({
+    summary: '',
+    execute: async () => ({ ended: gateway.endSession(input.hostId) }),
+  }),
+});
+
+export const sshTools: readonly RegisteredTool[] = [sshExec, sshSessionEnd];
