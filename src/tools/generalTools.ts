@@ -33,9 +33,11 @@ const serverStatus = registerGeneralTool({
       capabilities: {
         sshExec: capabilities.executeCommand !== undefined,
         sftp: capabilities.files !== undefined,
+        sessions: capabilities.sessions !== undefined,
         ftp: false,
         ftps: false,
       },
+      session: { mode: settings.session.mode, idleMinutes: settings.session.idleMinutes },
       limits: settings.limits,
     }),
   }),

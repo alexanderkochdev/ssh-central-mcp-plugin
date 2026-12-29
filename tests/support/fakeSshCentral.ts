@@ -1,4 +1,4 @@
-import type { CommandResult, Host, HostConnectionConfig, PluginApi } from '@ssh-central/plugin-sdk';
+import type { CommandResult, Host, HostConnectionConfig, PluginApi, ShellCommandResult } from '@ssh-central/plugin-sdk';
 import { posix } from 'node:path';
 import type { RemoteEntry } from '../../src/hostApi';
 
@@ -57,7 +57,21 @@ export class FakeSshCentral {
   private listeners: Array<(channel: string, payload: unknown) => void> = [];
   private tabProvider: ((id: string, context?: { url?: string }) => Promise<unknown>) | undefined;
 
-  constructor(private readonly options: { hasExtendedApi: boolean } = { hasExtendedApi: true }) {
+  /** Offene Shell-Sessions: ID -> Verzeichnis. */
+  readonly sessions = new Map<string, { hostId: string; directory: string }>();
+  readonly sessionRuns: Array<{ sessionId: string; script: string; label: string | undefined }> = [];
+  readonly windows: Array<{ sessionId: string; focus: boolean | undefined }> = [];
+  openSessionError: string | undefined;
+  /** Verhalten der Shell je Kommando; `undefined` antwortet wie eine Shell ohne unser Protokoll. */
+  runInSession: (command: string) => Promise<(Partial<ShellCommandResult> & { isCutOff?: boolean }) | undefined> =
+    async () => ({});
+  private sessionCount = 0;
+
+  constructor(
+    private readonly options: { hasExtendedApi: boolean; hasSessions?: boolean; canAttachWindow?: boolean } = {
+      hasExtendedApi: true,
+    },
+  ) {
     this.addDirectory('/');
     this.addDirectory('/srv');
     this.addDirectory('/srv/app');
@@ -161,9 +175,18 @@ export class FakeSshCentral {
         ...(this.options.hasExtendedApi ? this.createFileApi() : {}),
       },
       terminal: { open: unused },
+      windows: this.options.canAttachWindow
+        ? {
+            attachSession: async (sessionId: string, options?: { focus?: boolean }) => {
+              this.windows.push({ sessionId, focus: options?.focus });
+              return { id: `window-${sessionId}` };
+            },
+          }
+        : {},
       ...(this.options.hasExtendedApi
         ? {
             ssh: {
+              ...(this.options.hasSessions ? this.createSessionApi() : {}),
               exec: async (hostId: string, command: string, options?: { timeoutMs?: number; stdin?: string }) => {
                 await this.connect(hostId);
                 this.operations.push(`exec ${command}`);
@@ -182,6 +205,40 @@ export class FakeSshCentral {
         : {}),
     };
     return api as unknown as PluginApi;
+  }
+
+  /** Wie SSH Central beim Verbindungsabbruch oder geschlossenen Fenster. */
+  closeSession(sessionId: string): void {
+    if (this.sessions.delete(sessionId)) this.emit('ssh:event', { type: 'sessionClosed', sessionId });
+  }
+
+  private createSessionApi() {
+    return {
+      openSession: async (hostId: string) => {
+        if (this.openSessionError !== undefined) throw new Error(this.openSessionError);
+        await this.connect(hostId);
+        const sessionId = `session-${(this.sessionCount += 1)}`;
+        this.sessions.set(sessionId, { hostId, directory: '/root' });
+        return { sessionId };
+      },
+      closeSession: async (sessionId: string) => this.closeSession(sessionId),
+      run: async (sessionId: string, script: string, options?: { timeoutMs?: number; label?: string }) => {
+        const session = this.sessions.get(sessionId);
+        if (!session) throw new Error('Shell-Session nicht gefunden oder gehoert nicht zu diesem Plugin.');
+        const chunks = [...script.matchAll(/^__mcp=(?:\$__mcp)?'((?:[^']|'\\'')*)'$/gm)];
+        const command = chunks.map((chunk) => (chunk[1] ?? '').replaceAll("'\\''", "'")).join('');
+        if (command === '') return { success: true, exitCode: 0, output: '' };
+        if (command !== ':') this.sessionRuns.push({ sessionId, script, label: options?.label });
+        const result = await this.runInSession(command);
+        if (!result) return { success: false, output: 'unknown command', error: 'Timeout nach 5000 ms' };
+        if (result.error !== undefined) return { success: false, output: '', ...result };
+        const target = /^cd (\S+)$/.exec(command)?.[1];
+        if (target !== undefined) session.directory = target;
+        const suffix = result.isCutOff ? '' : `\x1b]7717;directory;${session.directory}\x07`;
+        const output = `${result.output ?? ''}${suffix}`;
+        return { success: true, exitCode: 0, ...result, output };
+      },
+    };
   }
 
   private async startTransfer(direction: string, hostId: string, local: string, remote: string) {

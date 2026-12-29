@@ -22,6 +22,8 @@ function describeState(runtime: PluginRuntime): Record<string, unknown> {
     capabilities: {
       sshExec: runtime.capabilities.executeCommand !== undefined,
       sftp: runtime.capabilities.files !== undefined,
+      sessions: runtime.capabilities.sessions !== undefined,
+      sessionWindow: runtime.capabilities.sessions?.attachWindow !== undefined,
     },
     settings: runtime.settings.current,
     clients: runtime.clients.list().map((client) => ({ ...client, lastSeenAt: clientActivity.get(client.id) })),
@@ -61,7 +63,7 @@ export function registerIpcHandlers(api: PluginApi, runtime: PluginRuntime): voi
     runtime.recordSecurityEvent('token_rotated', 'info');
   });
   handle('client:revoke', clientReferenceSchema, async ({ id }) => {
-    await runtime.clients.revoke(id);
+    await runtime.revokeClient(id);
     runtime.recordSecurityEvent('token_revoked', 'info');
   });
   // Einziger Kanal mit einem Token: nur fuer die bewusste Kopieraktion, jede Nutzung wird auditiert.

@@ -11,10 +11,11 @@ mitgelieferte stdio-Bridge.
 - **MCP-Server** (`src/mcp/`): zustandsloses Streamable HTTP auf Loopback (`/mcp`),
   Request-Guards (Host/Origin, Token, Rate- und Body-Limits), Session mit Tool-Liste und
   Tool-Aufrufen. `tools/list` liefert immer alle Tools.
-- **Tools/Router** (`src/tools/`): `server_status`, `hosts_list`, `hosts_get`, `ssh_exec`,
+- **Tools/Router** (`src/tools/`): `server_status`, `hosts_list`, `hosts_get`, `ssh_exec`, `ssh_session_end`,
   `files_*` (inkl. `files_upload`/`files_download`). Reihenfolge pro Aufruf: Tool -> Schema
   -> Vault -> Host -> Ausfuehrung; Ergebnis und Fehler werden redigiert und auditiert.
-- **Host-Gateway** (`src/hosts/`): nutzt die native Plugin-API (`api.ssh.exec`, `api.sftp`),
+- **Host-Gateway** (`src/hosts/`): nutzt die native Plugin-API (`api.ssh`, `api.sftp`). Je Client und
+  Host haelt `HostSessions` eine Shell offen, optional sichtbar (`api.windows.attachSession`),
   Feature-Erkennung fuer aeltere SSH-Central-Versionen (`NOT_SUPPORTED`), Timeouts,
   Parallelitaetsbegrenzung pro Host. FTP/FTPS ist nicht implementiert.
 - **Security** (`src/security/`): Client-Registry (Tokens in `api.secrets`, Rotation,
@@ -22,7 +23,8 @@ mitgelieferte stdio-Bridge.
   Rate-Limiter.
 - **Vault** (`src/vault/`): ueberwacht `vault:event`; bei Lock werden laufende Aufrufe
   abgebrochen und Secret-Caches geleert.
-- **UI** (`ui/`, `src/ui/`): statische DE/EN-Seite mit Reitern Clients, Server, Audit-Log;
+- **UI** (`ui/`, `src/ui/`): statische DE/EN-Seite mit Reitern Clients, Server, Einstellungen,
+  Audit-Log;
   Kommunikation ueber `window.sshCentral` und Plugin-IPC.
 
 ## Trust-Boundaries
@@ -43,4 +45,4 @@ mitgelieferte stdio-Bridge.
   Grants) ist voruebergehend entfernt und wird separat neu entworfen.
 - Aktiv bleiben: Token-Authentifizierung, Loopback-Bindung, Vault-Lock, Secret-Redaktion,
   Audit und technische Limits.
-- Settings-Schema Version 2 (Server, Sprache, Limits) mit Migration von Version 1.
+- Settings-Schema Version 2 (Server, Sprache, Session, Limits) mit Migration von Version 1.

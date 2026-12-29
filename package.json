@@ -65,9 +65,9 @@
     "permissions": {
       "hosts": true,
       "exec": true,
-      "terminal": false,
+      "terminal": true,
       "sftp": true,
-      "windows": false,
+      "windows": true,
       "settings": false
     }
   },

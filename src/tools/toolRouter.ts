@@ -146,7 +146,7 @@ export class ToolRouter {
     return {
       client,
       settings: settings.current,
-      gateway,
+      gateway: gateway.forClient(client.id),
       redactor,
       capabilities,
       vaultState: vault.state,
