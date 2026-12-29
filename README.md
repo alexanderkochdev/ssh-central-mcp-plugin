@@ -4,7 +4,7 @@ MCP-Server-Plugin fuer [SSH Central](https://github.com/alexanderkochdev/ssh-cen
 Lokale MCP-Clients (Claude, Codex, u. a.) erhalten Token-geschuetzten Zugriff auf die in
 SSH Central gepflegten Hosts, ohne dass Secrets den Client erreichen.
 
-- **Status**: MVP v0.1.1
+- **Status**: MVP v0.2.0
 - **Lizenz**: GPL-3.0-only
 - **Stack**: TypeScript (strict), `@ssh-central/plugin-sdk` 2.0.0, `@modelcontextprotocol/sdk`
 - **Plattformen**: Windows 10/11, Linux
